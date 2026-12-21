@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 100mm x 135mm girilip Landscape orientation ile 135x100 yatay
+         çıktı verir. disable_shrinking: wkhtmltopdf'in özel boyutu
+         ölçeklemesini engeller. -->
+    <record id="paperformat_location_label_135x100" model="report.paperformat">
+        <field name="name">Konum Etiketi 100x135</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_width">100</field>
+        <field name="page_height">135</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">2</field>
+        <field name="margin_bottom">2</field>
+        <field name="margin_left">2</field>
+        <field name="margin_right">2</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="True"/>
+    </record>
+
+    <!-- 135x100 yatay: üstte çerçeveli konum adı, altta aşağı ok + QR.
+         Kullanılabilir alan ~131mm x ~86mm. -->
+    <template id="report_location_label_135x100">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div t-att-style="(o_last and 'page-break-after:auto;' or 'page-break-after:always;') + 'width:100%;height:88mm;overflow:hidden;box-sizing:border-box;padding:3mm;'">
+                    <table style="width:100%;table-layout:fixed;border-collapse:collapse;border:1.2mm solid #000;color:#000;">
+                        <!-- Konum adı -->
+                        <tr>
+                            <td colspan="2" style="height:28mm;border-bottom:1.2mm solid #000;vertical-align:middle;text-align:center;padding:0 3mm;">
+                                <div style="font-size:90pt;font-weight:bold;height:28mm;line-height:38mm;white-space:nowrap;overflow:hidden;" t-field="o.name"/>
+                            </td>
+                        </tr>
+                        <!-- Ok | QR -->
+                        <tr>
+                            <td style="width:40%;height:50mm;border-right:0.6mm solid #000;vertical-align:middle;text-align:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160" style="width:27mm;height:43mm;">
+                                    <polygon points="30,0 70,0 70,90 100,90 50,160 0,90 30,90" fill="#000000"/>
+                                </svg>
+                            </td>
+                            <td style="width:60%;vertical-align:middle;text-align:center;">
+                                <t t-if="o.barcode">
+                                    <span t-field="o.barcode" style="padding:0"
+                                        t-options="{'widget': 'barcode', 'symbology': 'QR', 'width': 600, 'height': 600, 'quiet': 0, 'img_style': 'width:46mm;height:46mm;'}"/>
+                                </t>
+                                <t t-else="">
+                                    <em>Barkod tanımlı değil</em>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- 135x100 yatay ÜST varyantı: aynı düzen, ok yukarı bakar. -->
+    <template id="report_location_label_135x100_ust">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div t-att-style="(o_last and 'page-break-after:auto;' or 'page-break-after:always;') + 'width:100%;height:88mm;overflow:hidden;box-sizing:border-box;padding:3mm;'">
+                    <table style="width:100%;table-layout:fixed;border-collapse:collapse;border:1.2mm solid #000;color:#000;">
+                        <!-- Konum adı -->
+                        <tr>
+                            <td colspan="2" style="height:28mm;border-bottom:1.2mm solid #000;vertical-align:middle;text-align:center;padding:0 3mm;">
+                                <div style="font-size:90pt;font-weight:bold;height:28mm;line-height:38mm;white-space:nowrap;overflow:hidden;" t-field="o.name"/>
+                            </td>
+                        </tr>
+                        <!-- Ok | QR -->
+                        <tr>
+                            <td style="width:40%;height:50mm;border-right:0.6mm solid #000;vertical-align:middle;text-align:center;">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160" style="width:27mm;height:43mm;">
+                                    <polygon points="30,160 70,160 70,70 100,70 50,0 0,70 30,70" fill="#000000"/>
+                                </svg>
+                            </td>
+                            <td style="width:60%;vertical-align:middle;text-align:center;">
+                                <t t-if="o.barcode">
+                                    <span t-field="o.barcode" style="padding:0"
+                                        t-options="{'widget': 'barcode', 'symbology': 'QR', 'width': 600, 'height': 600, 'quiet': 0, 'img_style': 'width:46mm;height:46mm;'}"/>
+                                </t>
+                                <t t-else="">
+                                    <em>Barkod tanımlı değil</em>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_location_label_135x100" model="ir.actions.report">
+        <field name="name">Konum QR Etiketi (100x135)</field>
+        <field name="model">stock.location</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_location_label.report_location_label_135x100</field>
+        <field name="report_file">stock_location_label.report_location_label_135x100</field>
+        <field name="binding_model_id" ref="stock.model_stock_location"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Konum Etiketi - %s' % (object.complete_name or '')</field>
+        <field name="paperformat_id" ref="stock_location_label.paperformat_location_label_135x100"/>
+    </record>
+
+    <record id="action_report_location_label_135x100_ust" model="ir.actions.report">
+        <field name="name">Konum QR Etiketi (100x135) ÜST</field>
+        <field name="model">stock.location</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_location_label.report_location_label_135x100_ust</field>
+        <field name="report_file">stock_location_label.report_location_label_135x100_ust</field>
+        <field name="binding_model_id" ref="stock.model_stock_location"/>
+        <field name="binding_type">report</field>
+        <field name="print_report_name">'Konum Etiketi - %s' % (object.complete_name or '')</field>
+        <field name="paperformat_id" ref="stock_location_label.paperformat_location_label_135x100"/>
+    </record>
+</odoo>

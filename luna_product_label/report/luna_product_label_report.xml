@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ==================== 100 x 135 mm DİKEY ETİKET ==================== -->
+    <record id="paperformat_luna_product_label_100x135" model="report.paperformat">
+        <field name="name">Luna Ürün Etiketi 100x135</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_width">100</field>
+        <field name="page_height">135</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">3</field>
+        <field name="margin_bottom">3</field>
+        <field name="margin_left">3</field>
+        <field name="margin_right">3</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="True"/>
+    </record>
+
+    <!-- Kullanılabilir içerik ~92mm x 117mm (container padding'i ~10mm yer).
+         Sabit yükseklikli bloklar: wkhtmltopdf flexbox desteklemez. -->
+    <template id="report_luna_product_label_100x135">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div t-att-style="(o_last and 'page-break-after:auto;' or 'page-break-after:always;') + 'width:100%;height:112mm;overflow:hidden;text-align:center;'">
+                    <!-- Ürün kodu -->
+                    <div style="height:15mm;overflow:hidden;">
+                        <div style="font-size:30pt;font-weight:bold;line-height:1.1;padding-top:2mm;"
+                             t-field="o.product_id.default_code"/>
+                    </div>
+                    <!-- Ürün adı -->
+                    <div style="height:9mm;overflow:hidden;">
+                        <div style="font-size:13pt;line-height:1.2;" t-field="o.product_id.name"/>
+                    </div>
+                    <!-- QR kod (büyük, ortalanmış) -->
+                    <div style="height:55mm;overflow:hidden;">
+                        <t t-if="o.product_id.barcode">
+                            <span t-field="o.product_id.barcode" style="padding:0"
+                                t-options="{'widget': 'barcode', 'symbology': 'QR', 'width': 500, 'height': 500, 'quiet': 1, 'img_style': 'width:52mm;height:52mm;'}"/>
+                        </t>
+                        <t t-else="">
+                            <em>Barkod tanımlı değil</em>
+                        </t>
+                    </div>
+                    <!-- Miktar + ölçü birimi (büyük) — font toplam karakter
+                         sayısına göre küçülür (ondalık hane + ayraç + UoM dahil).
+                         Ondalık kısım sıfırsa tam sayı gösterilir. -->
+                    <div style="height:16mm;overflow:hidden;white-space:nowrap;">
+                        <t t-set="prec" t-value="o.env['decimal.precision'].precision_get('Product Unit')"/>
+                        <t t-set="qty" t-value="round(o.qty, prec)"/>
+                        <t t-set="is_int" t-value="qty == int(qty)"/>
+                        <t t-set="digits" t-value="0 if is_int else prec"/>
+                        <t t-set="qn" t-value="len(str(int(abs(qty))))"/>
+                        <t t-set="qlen" t-value="qn + (qn - 1) // 3 + (0 if is_int else prec + 1) + 1 + len(o.product_id.uom_id.name or '')"/>
+                        <span t-attf-style="font-size:{{ '30' if qlen &lt;= 12 else ('22' if qlen &lt;= 16 else ('17' if qlen &lt;= 20 else '13')) }}pt;font-weight:bold;line-height:1.1;"
+                              t-field="o.qty"
+                              t-options="{'widget': 'float', 'precision': digits}"/>
+                        <span style="font-size:15pt;line-height:1.1;"
+                              t-field="o.product_id.uom_id.name"/>
+                    </div>
+                    <!-- Tarih -->
+                    <div style="height:17mm;overflow:hidden;">
+                        <div style="font-size:18pt;line-height:1.2;padding-top:4mm;"
+                             t-field="o.print_date"/>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_luna_product_label_100x135" model="ir.actions.report">
+        <field name="name">Luna Ürün Etiketi (100x135)</field>
+        <field name="model">luna.product.label.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">luna_product_label.report_luna_product_label_100x135</field>
+        <field name="report_file">luna_product_label.report_luna_product_label_100x135</field>
+        <field name="print_report_name">'Luna Etiket - %s' % (object.product_id.display_name or '')</field>
+        <field name="paperformat_id" ref="luna_product_label.paperformat_luna_product_label_100x135"/>
+    </record>
+
+    <!-- ==================== 40 x 80 mm YATAY ETİKET ==================== -->
+    <!-- Landscape orientation ölçüleri döndürür; dikey ölçüler (40x80)
+         girilir, sayfa 80x40 yatay çıkar. -->
+    <record id="paperformat_luna_product_label_40x80" model="report.paperformat">
+        <field name="name">Luna Ürün Etiketi 40x80</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_width">40</field>
+        <field name="page_height">80</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">2</field>
+        <field name="margin_bottom">2</field>
+        <field name="margin_left">2</field>
+        <field name="margin_right">2</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="True"/>
+    </record>
+
+    <!-- 80x40 yatay: solda QR, sağda kod/ad/miktar/tarih.
+         Kullanılabilir alan ~76mm x 31mm. -->
+    <template id="report_luna_product_label_40x80">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <table t-att-style="(o_last and 'page-break-after:auto;' or 'page-break-after:always;') + 'width:100%;height:31mm;table-layout:fixed;border-collapse:collapse;'">
+                    <tr>
+                        <td style="width:32mm;vertical-align:middle;text-align:center;">
+                            <t t-if="o.product_id.barcode">
+                                <span t-field="o.product_id.barcode" style="padding:0"
+                                    t-options="{'widget': 'barcode', 'symbology': 'QR', 'width': 300, 'height': 300, 'quiet': 0, 'img_style': 'width:28mm;height:28mm;'}"/>
+                            </t>
+                        </td>
+                        <td style="vertical-align:middle;text-align:left;padding-left:2mm;">
+                            <div style="height:8mm;overflow:hidden;">
+                                <span style="font-size:15pt;font-weight:bold;line-height:1.1;"
+                                      t-field="o.product_id.default_code"/>
+                            </div>
+                            <div style="height:7mm;overflow:hidden;">
+                                <span style="font-size:9pt;line-height:1.1;"
+                                      t-field="o.product_id.name"/>
+                            </div>
+                            <div style="height:10mm;overflow:hidden;white-space:nowrap;">
+                                <t t-set="prec" t-value="o.env['decimal.precision'].precision_get('Product Unit')"/>
+                                <t t-set="qty" t-value="round(o.qty, prec)"/>
+                                <t t-set="is_int" t-value="qty == int(qty)"/>
+                                <t t-set="digits" t-value="0 if is_int else prec"/>
+                                <t t-set="qn" t-value="len(str(int(abs(qty))))"/>
+                                <t t-set="qlen" t-value="qn + (qn - 1) // 3 + (0 if is_int else prec + 1) + 1 + len(o.product_id.uom_id.name or '')"/>
+                                <span t-attf-style="font-size:{{ '20' if qlen &lt;= 10 else ('14' if qlen &lt;= 14 else ('10' if qlen &lt;= 18 else '8')) }}pt;font-weight:bold;line-height:1.1;"
+                                      t-field="o.qty"
+                                      t-options="{'widget': 'float', 'precision': digits}"/>
+                                <span style="font-size:10pt;line-height:1.1;"
+                                      t-field="o.product_id.uom_id.name"/>
+                            </div>
+                            <div style="height:6mm;overflow:hidden;">
+                                <span style="font-size:9pt;line-height:1.1;"
+                                      t-field="o.print_date"/>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_luna_product_label_40x80" model="ir.actions.report">
+        <field name="name">Luna Ürün Etiketi (40x80)</field>
+        <field name="model">luna.product.label.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">luna_product_label.report_luna_product_label_40x80</field>
+        <field name="report_file">luna_product_label.report_luna_product_label_40x80</field>
+        <field name="print_report_name">'Luna Etiket - %s' % (object.product_id.display_name or '')</field>
+        <field name="paperformat_id" ref="luna_product_label.paperformat_luna_product_label_40x80"/>
+    </record>
+</odoo>
