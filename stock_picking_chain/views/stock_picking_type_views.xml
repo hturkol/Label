@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_type_form_inherit_source_batch" model="ir.ui.view">
+        <field name="name">stock.picking.type.form.inherit.source.batch</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="stock_picking_batch.view_picking_type_form_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='batch_dest_subloc']" position="after">
+                <span invisible="not auto_batch"/>
+                <div name="batch_source_batch" class="o_row" invisible="not auto_batch">
+                    <field name="batch_group_by_source_batch"/>
+                    <label for="batch_group_by_source_batch"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
